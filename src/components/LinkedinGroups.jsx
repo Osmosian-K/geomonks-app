@@ -22,6 +22,7 @@ const GROUPS = [
 const CATEGORIES = ['All', 'Global', 'Technical', 'Science', 'Australia', 'Africa', 'Metals', 'Gems', 'Exploration', 'Safety', 'Coal', 'Latin America']
 
 export default function LinkedinGroups({ session }) {
+  const [urlError, setUrlError] = useState('')
   const [linkedinUrl, setLinkedinUrl] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -30,9 +31,7 @@ export default function LinkedinGroups({ session }) {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    fetchProfile()
-  }, [session])
+  useEffect(() => { fetchProfile() }, [session])
 
   const fetchProfile = async () => {
     const { data } = await supabase
@@ -50,22 +49,31 @@ export default function LinkedinGroups({ session }) {
   }
 
   const saveLinkedin = async () => {
-    if (!linkedinUrl.trim()) return
-    setSaving(true)
-    await supabase.from('profiles')
-      .update({ linkedin_url: linkedinUrl })
-      .eq('id', session.user.id)
-    setSaving(false)
-    setSaved(true)
-    setConnected(true)
-    setTimeout(() => setSaved(false), 2000)
+  if (!linkedinUrl.trim()) return
+
+  // Validate LinkedIn URL
+  const isValid =
+    linkedinUrl.includes('linkedin.com/in/') &&
+    linkedinUrl.length > 'https://linkedin.com/in/'.length + 2
+
+  if (!isValid) {
+    setUrlError('Please enter a valid LinkedIn profile URL. Example: https://linkedin.com/in/yourname')
+    return
   }
 
-  const handleJoin = async (groupName, groupUrl) => {
-    // Open LinkedIn group in new tab
-    window.open(groupUrl, '_blank')
+  setUrlError('')
+  setSaving(true)
+  await supabase.from('profiles')
+    .update({ linkedin_url: linkedinUrl })
+    .eq('id', session.user.id)
+  setSaving(false)
+  setSaved(true)
+  setConnected(true)
+  setTimeout(() => setSaved(false), 2000)
+}
 
-    // Mark as joined locally and in database
+  const handleJoin = async (groupName, groupUrl) => {
+    window.open(groupUrl, '_blank')
     if (!joinedGroups.includes(groupName)) {
       const updated = [...joinedGroups, groupName]
       setJoinedGroups(updated)
@@ -84,173 +92,359 @@ export default function LinkedinGroups({ session }) {
   if (loading) return null
 
   return (
-    <div style={{
-      background: '#1a1d27', borderRadius: '12px',
-      padding: '24px', border: '1px solid #2e3140', marginBottom: '24px'
-    }}>
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap');
 
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
-        <h3 style={{ margin: 0, color: '#0077b5' }}>💼 LinkedIn Hub</h3>
-        {joinedCount > 0 && (
-          <span style={{
-            background: '#0077b5', color: '#fff', fontSize: '12px',
-            padding: '3px 10px', borderRadius: '20px', fontWeight: 'bold'
-          }}>
-            {joinedCount} joined
-          </span>
-        )}
-      </div>
-      <p style={{ color: '#888', fontSize: '13px', marginBottom: '24px' }}>
-        Connect your LinkedIn and join relevant mining & geoscience groups in one click.
-      </p>
+        .li-root { font-family: 'Inter Tight', sans-serif; }
 
-      {/* LinkedIn Connect */}
-      <div style={{
-        background: '#0f1117', borderRadius: '10px', padding: '20px', marginBottom: '24px',
-        border: `1px solid ${connected ? '#0077b5' : '#2e3140'}`
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-          <span style={{ fontSize: '20px' }}>🔗</span>
-          <span style={{ color: connected ? '#0077b5' : '#aaa', fontWeight: 'bold', fontSize: '14px' }}>
-            {connected ? 'LinkedIn Connected ✓' : 'Connect Your LinkedIn'}
-          </span>
-        </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <input
-            type="text"
-            placeholder="https://linkedin.com/in/yourname"
-            value={linkedinUrl}
-            onChange={e => setLinkedinUrl(e.target.value)}
-            style={{
-              flex: 1, padding: '12px', borderRadius: '8px',
-              border: `1px solid ${connected ? '#0077b5' : '#2e3140'}`,
-              background: '#1a1d27', color: '#fff', fontSize: '14px'
-            }}
-          />
-          <button onClick={saveLinkedin} style={{
-            padding: '12px 24px', borderRadius: '8px', border: 'none',
-            background: '#0077b5', color: '#fff', fontWeight: 'bold',
-            cursor: 'pointer', fontSize: '14px', whiteSpace: 'nowrap'
-          }}>
-            {saving ? 'Saving...' : saved ? '✓ Saved!' : connected ? 'Update' : 'Connect'}
-          </button>
-        </div>
-      </div>
+        .li-card {
+          background: #ffffff;
+          border: 1px solid #eeeeee;
+          border-radius: 16px;
+          padding: 28px;
+          margin-bottom: 24px;
+          box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
 
-      {/* Groups Section */}
-      {connected ? (
-        <>
-          {/* Progress Bar */}
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{
-              display: 'flex', justifyContent: 'space-between',
-              fontSize: '13px', color: '#aaa', marginBottom: '8px'
-            }}>
-              <span>Groups joined</span>
-              <span style={{ color: '#0077b5', fontWeight: 'bold' }}>
-                {joinedCount} / {GROUPS.length}
-              </span>
-            </div>
-            <div style={{ background: '#0f1117', borderRadius: '20px', height: '8px' }}>
-              <div style={{
-                background: '#0077b5',
-                width: `${(joinedCount / GROUPS.length) * 100}%`,
-                height: '8px', borderRadius: '20px',
-                transition: 'width 0.4s ease'
-              }} />
-            </div>
+        .li-header-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 4px;
+        }
+
+        .li-title {
+          font-size: 16px;
+          font-weight: 700;
+          color: #111;
+        }
+
+        .li-joined-badge {
+          background: #e8f4fb;
+          color: #d46722;
+          font-size: 12px;
+          font-weight: 700;
+          padding: 3px 10px;
+          border-radius: 20px;
+          border: 1px solid #b3d9ee;
+        }
+
+        .li-subtitle {
+          font-size: 13px;
+          color: #999;
+          margin-bottom: 24px;
+        }
+
+        .li-connect-box {
+          border-radius: 12px;
+          padding: 20px;
+          margin-bottom: 24px;
+          border: 1px solid #eeeeee;
+          background: #f7f7f7;
+        }
+
+        .li-connect-box.connected {
+          background: #f0f7fb;
+          border-color: #b3d9ee;
+        }
+
+        .li-connect-label {
+          font-size: 13px;
+          font-weight: 700;
+          color: #555;
+          margin-bottom: 12px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .li-connect-label.connected { color: #0077b5; }
+
+        .li-input {
+          flex: 1;
+          padding: 11px 14px;
+          border-radius: 9px;
+          border: 1px solid #e0e0e0;
+          background: #fff;
+          color: #111;
+          font-size: 13px;
+          font-family: 'Inter Tight', sans-serif;
+          outline: none;
+          transition: border-color 0.2s;
+        }
+
+        .li-input:focus { border-color: #0077b5; }
+        .li-input::placeholder { color: #bbb; }
+
+        .li-connect-btn {
+          padding: 11px 22px;
+          border-radius: 9px;
+          border: none;
+          background: #0077b5;
+          color: #fff;
+          font-weight: 700;
+          font-size: 13px;
+          font-family: 'Inter Tight', sans-serif;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: opacity 0.2s;
+        }
+
+        .li-connect-btn:hover { opacity: 0.88; }
+
+        .li-progress-label {
+          display: flex;
+          justify-content: space-between;
+          font-size: 13px;
+          color: #888;
+          margin-bottom: 8px;
+          font-weight: 500;
+        }
+
+        .li-progress-label span:last-child {
+          color: #0077b5;
+          font-weight: 700;
+        }
+
+        .li-progress-track {
+          background: #f0f0f0;
+          border-radius: 20px;
+          height: 7px;
+          margin-bottom: 20px;
+        }
+
+        .li-progress-fill {
+          background: linear-gradient(90deg, #0077b5, #00a0dc);
+          height: 7px;
+          border-radius: 20px;
+          transition: width 0.4s ease;
+        }
+
+        .li-filter-row {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-bottom: 20px;
+        }
+
+        .li-filter-btn {
+          padding: 6px 14px;
+          border-radius: 20px;
+          font-size: 12px;
+          font-weight: 600;
+          font-family: 'Inter Tight', sans-serif;
+          cursor: pointer;
+          transition: all 0.2s;
+          border: 1px solid #e0e0e0;
+          background: #f7f7f7;
+          color: #888;
+        }
+
+        .li-filter-btn.active {
+          background: #0077b5;
+          border-color: #0077b5;
+          color: #fff;
+        }
+
+        .li-group-row {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 14px 16px;
+          border-radius: 11px;
+          margin-bottom: 8px;
+          border: 1px solid #eeeeee;
+          background: #fafafa;
+          transition: box-shadow 0.2s;
+        }
+
+        .li-group-row:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
+        .li-group-row.joined {
+          background: #f0f7fb;
+          border-color: #b3d9ee;
+        }
+
+        .li-group-icon {
+          width: 40px;
+          height: 40px;
+          border-radius: 9px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 17px;
+          flex-shrink: 0;
+        }
+
+        .li-group-icon.joined { background: #0077b5; color: #fff; }
+        .li-group-icon.pending { background: #f0f0f0; }
+
+        .li-group-name {
+          font-size: 14px;
+          font-weight: 700;
+        }
+
+        .li-group-name.joined { color: #0077b5; }
+        .li-group-name.pending { color: #111; }
+
+        .li-group-meta {
+          display: flex;
+          gap: 10px;
+          margin-top: 4px;
+          align-items: center;
+        }
+
+        .li-group-members {
+          font-size: 12px;
+          color: #aaa;
+        }
+
+        .li-group-cat {
+          font-size: 11px;
+          color: #aaa;
+          background: #f0f0f0;
+          padding: 2px 8px;
+          border-radius: 10px;
+          font-weight: 600;
+        }
+
+        .li-join-btn {
+          padding: 8px 18px;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 700;
+          font-family: 'Inter Tight', sans-serif;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.2s;
+        }
+
+        .li-join-btn.pending {
+          background: #0077b5;
+          border: none;
+          color: #fff;
+          box-shadow: 0 2px 6px rgba(0,119,181,0.2);
+        }
+
+        .li-join-btn.pending:hover { opacity: 0.88; }
+
+        .li-join-btn.joined {
+          background: transparent;
+          border: 1px solid #0077b5;
+          color: #0077b5;
+        }
+
+        .li-locked {
+          text-align: center;
+          padding: 40px 20px;
+          color: #bbb;
+          font-size: 14px;
+        }
+      `}</style>
+
+      <div className="li-root">
+        <div className="li-card">
+
+          {/* Header */}
+          <div className="li-header-row">
+            <div className="li-title">LinkedIn Hub</div>
+            {joinedCount > 0 && (
+              <span className="li-joined-badge">{joinedCount} joined</span>
+            )}
+          </div>
+          <div className="li-subtitle">
+            Connect your LinkedIn and join relevant mining & geoscience groups in one click.
           </div>
 
-          {/* Category Filter */}
-          <div style={{
-            display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px'
-          }}>
-            {CATEGORIES.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                style={{
-                  padding: '6px 14px', borderRadius: '20px', border: 'none',
-                  background: selectedCategory === cat ? '#0077b5' : '#0f1117',
-                  color: selectedCategory === cat ? '#fff' : '#888',
-                  fontSize: '12px', cursor: 'pointer', fontWeight: selectedCategory === cat ? 'bold' : 'normal',
-                  border: `1px solid ${selectedCategory === cat ? '#0077b5' : '#2e3140'}`
-                }}
-              >
-                {cat}
+          {/* Connect Box */}
+          <div className={`li-connect-box ${connected ? 'connected' : ''}`}>
+            <div className={`li-connect-label ${connected ? 'connected' : ''}`}>
+              🔗 {connected ? 'LinkedIn Connected ✓' : 'Connect Your LinkedIn'}
+            </div>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <input
+                className="li-input"
+                type="text"
+                placeholder="https://linkedin.com/in/yourname"
+                value={linkedinUrl}
+                onChange={e => setLinkedinUrl(e.target.value)}
+                style={{ borderColor: connected ? '#b3d9ee' : '#e0e0e0' }}
+              />
+              <button className="li-connect-btn" onClick={saveLinkedin}>
+                {saving ? 'Saving...' : saved ? '✓ Saved!' : connected ? 'Update' : 'Connect'}
               </button>
-            ))}
+            </div>
           </div>
 
-          {/* Groups List */}
-          <div style={{ display: 'grid', gap: '10px' }}>
-            {filteredGroups.map((group) => {
-              const isJoined = joinedGroups.includes(group.name)
-              return (
-                <div key={group.name} style={{
-                  display: 'flex', alignItems: 'center', gap: '14px',
-                  background: isJoined ? '#0a1a2a' : '#0f1117',
-                  borderRadius: '10px', padding: '14px 18px',
-                  border: `1px solid ${isJoined ? '#0077b5' : '#2e3140'}`
-                }}>
+          {/* Groups */}
+          {connected ? (
+            <>
+              {/* Progress */}
+              <div className="li-progress-label">
+                <span>Groups joined</span>
+                <span>{joinedCount} / {GROUPS.length}</span>
+              </div>
+              <div className="li-progress-track">
+                <div
+                  className="li-progress-fill"
+                  style={{ width: `${(joinedCount / GROUPS.length) * 100}%` }}
+                />
+              </div>
 
-                  {/* Icon */}
-                  <div style={{
-                    width: '40px', height: '40px', borderRadius: '8px',
-                    background: isJoined ? '#0077b5' : '#1a1d27',
-                    display: 'flex', alignItems: 'center',
-                    justifyContent: 'center', fontSize: '18px', flexShrink: 0
-                  }}>
-                    {isJoined ? '✓' : '⛏'}
-                  </div>
-
-                  {/* Info */}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ color: isJoined ? '#5bb8ff' : '#fff', fontSize: '14px', fontWeight: 'bold' }}>
-                      {group.name}
-                    </div>
-                    <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
-                      <span style={{ color: '#555', fontSize: '12px' }}>
-                        👥 {group.members} members
-                      </span>
-                      <span style={{
-                        color: '#555', fontSize: '12px', background: '#1a1d27',
-                        padding: '1px 8px', borderRadius: '10px', border: '1px solid #2e3140'
-                      }}>
-                        {group.category}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Join Button */}
+              {/* Filters */}
+              <div className="li-filter-row">
+                {CATEGORIES.map(cat => (
                   <button
-                    onClick={() => handleJoin(group.name, group.url)}
-                    style={{
-                      padding: '8px 20px', borderRadius: '8px', border: 'none',
-                      background: isJoined ? 'transparent' : '#0077b5',
-                      color: isJoined ? '#0077b5' : '#fff',
-                      fontWeight: 'bold', cursor: 'pointer', fontSize: '13px',
-                      border: isJoined ? '1px solid #0077b5' : 'none',
-                      whiteSpace: 'nowrap'
-                    }}
+                    key={cat}
+                    className={`li-filter-btn ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => setSelectedCategory(cat)}
                   >
-                    {isJoined ? '✓ Joined' : 'Join →'}
+                    {cat}
                   </button>
+                ))}
+              </div>
 
-                </div>
-              )
-            })}
-          </div>
-        </>
-      ) : (
-        <div style={{
-          textAlign: 'center', padding: '40px 20px',
-          color: '#555', fontSize: '14px'
-        }}>
-          🔒 Connect your LinkedIn above to see groups to join
+              {/* Group List */}
+              <div>
+                {filteredGroups.map(group => {
+                  const isJoined = joinedGroups.includes(group.name)
+                  return (
+                    <div
+                      key={group.name}
+                      className={`li-group-row ${isJoined ? 'joined' : ''}`}
+                    >
+                      <div className={`li-group-icon ${isJoined ? 'joined' : 'pending'}`}>
+                        {isJoined ? '✓' : '⛏'}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div className={`li-group-name ${isJoined ? 'joined' : 'pending'}`}>
+                          {group.name}
+                        </div>
+                        <div className="li-group-meta">
+                          <span className="li-group-members">👥 {group.members}</span>
+                          <span className="li-group-cat">{group.category}</span>
+                        </div>
+                      </div>
+                      <button
+                        className={`li-join-btn ${isJoined ? 'joined' : 'pending'}`}
+                        onClick={() => handleJoin(group.name, group.url)}
+                      >
+                        {isJoined ? '✓ Joined' : 'Join →'}
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          ) : (
+            <div className="li-locked">
+              Connect your LinkedIn above to see groups to join
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+      
+    </>
   )
 }
