@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 
-export default function TaskList({ session, onPointsUpdate }) {
+export default function TaskList({ session, onPointsUpdate, campaignName }) {
   const [tasks, setTasks] = useState([])
   const [completedIds, setCompletedIds] = useState([])
   const [loading, setLoading] = useState(true)
@@ -15,7 +15,7 @@ export default function TaskList({ session, onPointsUpdate }) {
     const { data: allTasks } = await supabase
       .from('tasks')
       .select('*')
-      .eq('campaign_name', 'Fura Gems')
+      .eq('campaign_name', campaignName)
 
     const { data: userTasks } = await supabase
       .from('user_tasks')

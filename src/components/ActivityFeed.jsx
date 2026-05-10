@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
-
 export default function ActivityFeed({ session }) {
   const [activities, setActivities] = useState([])
   const [postUrl, setPostUrl] = useState('')

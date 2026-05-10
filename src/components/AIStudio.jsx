@@ -1,14 +1,5 @@
 import { useState } from 'react'
 
-const CAMPAIGN = {
-  name: 'Fura Gems',
-  website: 'https://furagems.com',
-  description: 'Fura Gems is a leading ethical gemstone mining company specializing in emeralds from Colombia, rubies from Mozambique, and sapphires from Australia. They are committed to responsible mining, community development, and environmental sustainability.',
-  targets: 'Jewelry designers, gemstone traders, luxury brand buyers, ESG investors, mining industry professionals, gemologists, sustainability officers in luxury goods companies',
-  tone: 'Professional, authoritative, passionate about ethical sourcing',
-  keywords: 'ethical mining, colored gemstones, emeralds, rubies, sapphires, responsible sourcing, sustainability, ESG'
-}
-
 const TARGET_PEOPLE = [
   { name: 'Jewelry Designers', description: 'Independent and studio jewelry designers looking for ethically sourced gemstones', icon: '💍' },
   { name: 'Luxury Brand Buyers', description: 'Procurement managers at luxury jewelry houses like Cartier, Tiffany, Van Cleef', icon: '🏢' },
@@ -19,6 +10,14 @@ const TARGET_PEOPLE = [
 ]
 
 export default function AIStudio({ session, profile }) {
+  const CAMPAIGN = {
+  name: profile?.campaign_id || 'Fura Gems',
+  website: 'https://furagems.com',
+  description: 'Fura Gems is a leading ethical gemstone mining company specializing in emeralds from Colombia, rubies from Mozambique, and sapphires from Australia. They are committed to responsible mining, community development, and environmental sustainability.',
+  targets: 'Jewelry designers, gemstone traders, luxury brand buyers, ESG investors, mining industry professionals, gemologists, sustainability officers in luxury goods companies',
+  tone: 'Professional, authoritative, passionate about ethical sourcing',
+  keywords: 'ethical mining, colored gemstones, emeralds, rubies, sapphires, responsible sourcing, sustainability, ESG'
+}
   const [activeSection, setActiveSection] = useState('posts')
   const [generatingPost, setGeneratingPost] = useState(false)
   const [generatedPost, setGeneratedPost] = useState('')
