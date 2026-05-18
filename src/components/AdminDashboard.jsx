@@ -19,6 +19,11 @@ export default function AdminDashboard({ admin, onLogout }) {
   const [savingTask, setSavingTask] = useState(false)
   const [taskSaved, setTaskSaved] = useState(false)
 
+  const [generatingIdeas, setGeneratingIdeas] = useState({})
+  const [campaignIdeas, setCampaignIdeas] = useState({})
+
+  const GROQ_KEY = import.meta.env.VITE_GROQ_API_KEY
+
   useEffect(() => {
     fetchAll()
   }, [])
@@ -88,6 +93,56 @@ export default function AdminDashboard({ admin, onLogout }) {
     fetchAll()
   }
 
+  const generateCampaignIdeas = async (campaign) => {
+    setGeneratingIdeas(prev => ({ ...prev, [campaign.id]: true }))
+
+    try {
+      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${GROQ_KEY}`
+        },
+        body: JSON.stringify({
+          model: 'llama-3.3-70b-versatile',
+          max_tokens: 800,
+          temperature: 0.7,
+          messages: [
+            {
+              role: 'system',
+              content: 'You are an expert community marketing strategist specializing in LinkedIn organic growth for mining and geoscience companies.'
+            },
+            {
+              role: 'user',
+              content: `Generate a detailed campaign strategy for this client:
+
+Company: ${campaign.client_name}
+Campaign: ${campaign.name}
+Description: ${campaign.description}
+Website: ${campaign.website}
+
+Provide exactly this structure with these headers:
+
+TASK IDEAS (5 specific tasks for community members to complete)
+CONTENT STRATEGY (3 LinkedIn content angles that will perform well)
+ENGAGEMENT TACTICS (3 specific tactics to boost organic reach)
+TARGET AUDIENCE (3 specific LinkedIn audience segments to focus on)
+
+Be specific, actionable and focused on LinkedIn organic growth. No generic advice.`
+            }
+          ]
+        })
+      })
+      const data = await response.json()
+      const ideas = data.choices?.[0]?.message?.content || 'Could not generate ideas.'
+      setCampaignIdeas(prev => ({ ...prev, [campaign.id]: ideas }))
+    } catch (err) {
+      setCampaignIdeas(prev => ({ ...prev, [campaign.id]: 'Failed to generate. Please check your API key.' }))
+    }
+
+    setGeneratingIdeas(prev => ({ ...prev, [campaign.id]: false }))
+  }
+
   const getInitials = (name) => {
     if (!name) return '?'
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
@@ -99,16 +154,24 @@ export default function AdminDashboard({ admin, onLogout }) {
     return colors[name.charCodeAt(0) % colors.length]
   }
 
-  const timeAgo = (timestamp) => {
-    if (!timestamp) return 'unknown'
-    const diff = Date.now() - new Date(timestamp)
-    const mins = Math.floor(diff / 60000)
-    const hours = Math.floor(diff / 3600000)
-    const days = Math.floor(diff / 86400000)
-    if (mins < 1) return 'just now'
-    if (mins < 60) return `${mins}m ago`
-    if (hours < 24) return `${hours}h ago`
-    return `${days}d ago`
+  const formatDate = (timestamp) => {
+    if (!timestamp) return 'Unknown date'
+    return new Date(timestamp).toLocaleDateString('en-US', {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit'
+    })
+  }
+
+  const truncateUrl = (url, maxLen = 60) => {
+    if (!url) return ''
+    try {
+      const u = new URL(url)
+      const path = u.pathname
+      const short = u.hostname + (path.length > 30 ? path.slice(0, 30) + '...' : path)
+      return short
+    } catch {
+      return url.length > maxLen ? url.slice(0, maxLen) + '...' : url
+    }
   }
 
   const totalPoints = monks.reduce((sum, m) => sum + (m.points || 0), 0)
@@ -243,6 +306,57 @@ export default function AdminDashboard({ admin, onLogout }) {
 
         .adm-card-sub { font-size: 13px; color: #444; margin-bottom: 20px; }
 
+        /* ACTIVITY POST CARD */
+        .adm-post-card {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 14px 16px;
+          background: #141412;
+          border: 1px solid #1e1e1a;
+          border-radius: 6px;
+          margin-bottom: 10px;
+          transition: border-color 0.15s;
+        }
+
+        .adm-post-card:hover { border-color: #2a2a28; }
+
+        .adm-post-avatar {
+          width: 38px; height: 38px; border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+        }
+
+        .adm-post-info { flex: 1; min-width: 0; }
+
+        .adm-post-name {
+          font-size: 13px; font-weight: 600; color: #ddd; margin-bottom: 3px;
+        }
+
+        .adm-post-url {
+          font-size: 12px; color: #555;
+          white-space: nowrap; overflow: hidden;
+          text-overflow: ellipsis; margin-bottom: 3px;
+        }
+
+        .adm-post-date {
+          font-size: 11px; color: #333;
+          font-family: 'Space Mono', monospace;
+        }
+
+        .adm-post-open {
+          display: inline-flex; align-items: center; gap: 5px;
+          padding: 6px 14px; background: #1a1a18;
+          border: 1px solid #2a2a28; border-radius: 3px;
+          color: #0077b5; font-size: 11px; font-weight: 700;
+          text-decoration: none; white-space: nowrap;
+          font-family: 'Space Grotesk', sans-serif;
+          transition: all 0.15s; flex-shrink: 0;
+        }
+
+        .adm-post-open:hover { border-color: #0077b5; background: rgba(0,119,181,0.08); }
+
+        /* MONK ROW */
         .adm-monk-row {
           display: flex; align-items: center; gap: 14px;
           padding: 16px 0; border-bottom: 1px solid #1a1a18;
@@ -295,8 +409,7 @@ export default function AdminDashboard({ admin, onLogout }) {
           border: none; color: #fff; border-radius: 3px;
           font-size: 12px; font-weight: 700;
           font-family: 'Space Grotesk', sans-serif;
-          cursor: pointer; transition: opacity 0.15s;
-          white-space: nowrap;
+          cursor: pointer; transition: opacity 0.15s; white-space: nowrap;
         }
 
         .adm-approve-btn:hover { opacity: 0.85; }
@@ -306,8 +419,7 @@ export default function AdminDashboard({ admin, onLogout }) {
           border: 1px solid #cc0000; color: #cc0000;
           border-radius: 3px; font-size: 12px; font-weight: 700;
           font-family: 'Space Grotesk', sans-serif;
-          cursor: pointer; transition: all 0.15s;
-          white-space: nowrap;
+          cursor: pointer; transition: all 0.15s; white-space: nowrap;
         }
 
         .adm-reject-btn:hover { background: rgba(220,0,0,0.08); }
@@ -323,6 +435,107 @@ export default function AdminDashboard({ admin, onLogout }) {
 
         .adm-campaign-select:focus { border-color: #ff6b00; }
 
+        /* CAMPAIGN CARD */
+        .adm-campaign-card {
+          background: #141412;
+          border: 1px solid #1e1e1a;
+          border-radius: 6px;
+          padding: 20px;
+          margin-bottom: 14px;
+        }
+
+        .adm-campaign-card-top {
+          display: flex; align-items: center;
+          gap: 14px; margin-bottom: 12px;
+        }
+
+        .adm-campaign-icon {
+          width: 40px; height: 40px; background: #1a1a18;
+          border: 1px solid #2a2a28; border-radius: 4px;
+          display: flex; align-items: center;
+          justify-content: center; font-size: 18px; flex-shrink: 0;
+        }
+
+        .adm-campaign-name { font-size: 15px; font-weight: 700; color: #ddd; margin-bottom: 3px; }
+        .adm-campaign-client { font-size: 12px; color: #444; }
+
+        .adm-campaign-status {
+          font-size: 10px; font-weight: 700;
+          padding: 3px 10px; border-radius: 20px;
+          font-family: 'Space Mono', monospace;
+          letter-spacing: 0.5px; text-transform: uppercase;
+          margin-left: auto;
+          background: rgba(30,126,69,0.15);
+          border: 1px solid rgba(30,126,69,0.3);
+          color: #1e7e45;
+        }
+
+        .adm-campaign-desc {
+          font-size: 13px; color: #555; line-height: 1.6;
+          margin-bottom: 14px;
+        }
+
+        .adm-ai-btn {
+          display: inline-flex; align-items: center; gap: 7px;
+          padding: 8px 18px; background: linear-gradient(135deg, #2a1f6e, #4a3aad);
+          border: 1px solid #3d2fa0; color: #a89cf7;
+          border-radius: 3px; font-size: 12px; font-weight: 700;
+          font-family: 'Space Grotesk', sans-serif;
+          cursor: pointer; transition: all 0.15s;
+        }
+
+        .adm-ai-btn:hover { background: linear-gradient(135deg, #3d2fa0, #5a4abf); color: #fff; }
+        .adm-ai-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .adm-ai-spinner {
+          width: 12px; height: 12px;
+          border: 2px solid rgba(168,156,247,0.3);
+          border-top-color: #a89cf7;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* AI IDEAS BOX */
+        .adm-ideas-box {
+          margin-top: 14px;
+          background: #0a0a14;
+          border: 1px solid #2a1f6e;
+          border-radius: 4px;
+          overflow: hidden;
+        }
+
+        .adm-ideas-header {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 10px 16px;
+          background: rgba(74,58,173,0.1);
+          border-bottom: 1px solid #2a1f6e;
+        }
+
+        .adm-ideas-label {
+          font-family: 'Space Mono', monospace;
+          font-size: 10px; color: #a89cf7;
+          letter-spacing: 1.5px; text-transform: uppercase;
+        }
+
+        .adm-ideas-copy {
+          background: transparent; border: 1px solid #3d2fa0;
+          color: #a89cf7; padding: 4px 10px; border-radius: 3px;
+          font-size: 10px; font-weight: 700; cursor: pointer;
+          font-family: 'Space Grotesk', sans-serif; transition: all 0.15s;
+        }
+
+        .adm-ideas-copy:hover { background: rgba(74,58,173,0.2); }
+
+        .adm-ideas-content {
+          padding: 16px;
+          font-size: 13px; color: #888;
+          line-height: 1.8; white-space: pre-wrap;
+          font-family: 'Space Mono', monospace;
+        }
+
+        /* FORM */
         .adm-form-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
@@ -402,45 +615,6 @@ export default function AdminDashboard({ admin, onLogout }) {
 
         .adm-delete-btn:hover { border-color: #cc0000; color: #cc0000; }
 
-        .adm-activity-row {
-          display: flex; align-items: flex-start; gap: 14px;
-          padding: 14px 0; border-bottom: 1px solid #1a1a18;
-        }
-
-        .adm-activity-row:last-child { border-bottom: none; }
-        .adm-activity-name { font-size: 13px; font-weight: 600; color: #ddd; margin-bottom: 4px; }
-
-        .adm-activity-url {
-          font-size: 12px; color: #0077b5; word-break: break-all;
-          margin-bottom: 4px; text-decoration: none; display: block;
-        }
-
-        .adm-activity-url:hover { text-decoration: underline; }
-        .adm-activity-time { font-size: 11px; color: #333; font-family: 'Space Mono', monospace; }
-
-        .adm-campaign-row {
-          display: flex; align-items: center; gap: 14px;
-          padding: 14px 0; border-bottom: 1px solid #1a1a18;
-        }
-
-        .adm-campaign-row:last-child { border-bottom: none; }
-        .adm-campaign-name { font-size: 14px; font-weight: 600; color: #ddd; margin-bottom: 3px; }
-        .adm-campaign-client { font-size: 12px; color: #444; }
-
-        .adm-status-badge {
-          font-size: 10px; font-weight: 700;
-          padding: 3px 10px; border-radius: 20px;
-          font-family: 'Space Mono', monospace;
-          letter-spacing: 0.5px; text-transform: uppercase;
-          margin-left: auto;
-        }
-
-        .adm-status-badge.active {
-          background: rgba(30,126,69,0.15);
-          border: 1px solid rgba(30,126,69,0.3);
-          color: #1e7e45;
-        }
-
         .adm-notif-row {
           display: flex; align-items: flex-start; gap: 12px;
           padding: 12px 0; border-bottom: 1px solid #1a1a18;
@@ -454,7 +628,10 @@ export default function AdminDashboard({ admin, onLogout }) {
         }
 
         .adm-notif-msg { font-size: 13px; color: #888; flex: 1; line-height: 1.5; }
-        .adm-notif-time { font-size: 11px; color: #333; font-family: 'Space Mono', monospace; white-space: nowrap; }
+        .adm-notif-time {
+          font-size: 11px; color: #333;
+          font-family: 'Space Mono', monospace; white-space: nowrap;
+        }
 
         .adm-li-link { font-size: 12px; color: #0077b5; text-decoration: none; }
         .adm-li-link:hover { text-decoration: underline; }
@@ -474,7 +651,7 @@ export default function AdminDashboard({ admin, onLogout }) {
           font-size: 13px; color: #ff9500;
         }
 
-        .adm-pending-banner-dot {
+        .adm-pending-dot {
           width: 8px; height: 8px; border-radius: 50%;
           background: #ff9500; flex-shrink: 0;
           animation: blink 1.5s infinite;
@@ -518,9 +695,7 @@ export default function AdminDashboard({ admin, onLogout }) {
               onClick={() => setActiveTab(tab.id)}
             >
               {tab.label}
-              {tab.badge && (
-                <span className="adm-tab-badge">{tab.badge}</span>
-              )}
+              {tab.badge && <span className="adm-tab-badge">{tab.badge}</span>}
             </button>
           ))}
         </div>
@@ -536,7 +711,7 @@ export default function AdminDashboard({ admin, onLogout }) {
                 <>
                   {pendingCount > 0 && (
                     <div className="adm-pending-banner">
-                      <div className="adm-pending-banner-dot" />
+                      <div className="adm-pending-dot" />
                       <strong>{pendingCount} monk{pendingCount > 1 ? 's' : ''} waiting for approval.</strong>
                       &nbsp;Go to the Geo Monks tab to review.
                     </div>
@@ -565,26 +740,43 @@ export default function AdminDashboard({ admin, onLogout }) {
                     </div>
                   </div>
 
+                  {/* Recent Activity */}
                   <div className="adm-card">
                     <div className="adm-card-title">Recent LinkedIn Activity</div>
                     <div className="adm-card-sub">Latest posts shared by Geo Monks</div>
                     {activities.slice(0, 5).map(a => (
-                      <div key={a.id} className="adm-activity-row">
-                        <div className="adm-avatar" style={{ background: getAvatarColor(a.profiles?.display_name) }}>
+                      <div key={a.id} className="adm-post-card">
+                        <div
+                          className="adm-post-avatar"
+                          style={{ background: getAvatarColor(a.profiles?.display_name) }}
+                        >
                           {getInitials(a.profiles?.display_name)}
                         </div>
-                        <div style={{ flex: 1 }}>
-                          <div className="adm-activity-name">{a.profiles?.display_name || 'Unknown Monk'}</div>
-                          <a href={a.linkedin_post_url} target="_blank" rel="noreferrer" className="adm-activity-url">
-                            {a.linkedin_post_url}
-                          </a>
-                          <div className="adm-activity-time">{timeAgo(a.posted_at)}</div>
+                        <div className="adm-post-info">
+                          <div className="adm-post-name">
+                            {a.profiles?.display_name || 'Unknown Monk'}
+                          </div>
+                          <div className="adm-post-url">
+                            🔗 {truncateUrl(a.linkedin_post_url)}
+                          </div>
+                          <div className="adm-post-date">
+                            {formatDate(a.posted_at)}
+                          </div>
                         </div>
+                        
+                          href={a.linkedin_post_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="adm-post-open"
+                        <a>
+                          Open ↗
+                        </a>
                       </div>
                     ))}
                     {activities.length === 0 && <div className="adm-empty">No activity yet</div>}
                   </div>
 
+                  {/* Top Monks */}
                   <div className="adm-card">
                     <div className="adm-card-title">Top Geo Monks</div>
                     <div className="adm-card-sub">Ranked by points earned</div>
@@ -621,13 +813,11 @@ export default function AdminDashboard({ admin, onLogout }) {
               {activeTab === 'monks' && (
                 <div className="adm-card">
                   <div className="adm-card-title">Geo Monks Management</div>
-                  <div className="adm-card-sub">
-                    Approve registrations and assign monks to campaigns
-                  </div>
+                  <div className="adm-card-sub">Approve registrations and assign monks to campaigns</div>
 
                   {monks.length === 0 && <div className="adm-empty">No monks yet</div>}
 
-                  {/* Pending first */}
+                  {/* Pending */}
                   {monks.filter(m => m.approval_status === 'pending').map(monk => (
                     <div key={monk.id} className="adm-monk-row">
                       <div className="adm-avatar" style={{ background: getAvatarColor(monk.display_name || monk.full_name) }}>
@@ -640,21 +830,17 @@ export default function AdminDashboard({ admin, onLogout }) {
                         </div>
                         <div className="adm-monk-meta">
                           <span>@{monk.username_handle || 'no username'}</span>
-                          <span>Applied {timeAgo(monk.joined_at)}</span>
+                          <span>Applied {formatDate(monk.joined_at)}</span>
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: '8px' }}>
-                        <button className="adm-approve-btn" onClick={() => approveMonk(monk.id)}>
-                          ✓ Approve
-                        </button>
-                        <button className="adm-reject-btn" onClick={() => rejectMonk(monk.id)}>
-                          ✕ Reject
-                        </button>
+                        <button className="adm-approve-btn" onClick={() => approveMonk(monk.id)}>✓ Approve</button>
+                        <button className="adm-reject-btn" onClick={() => rejectMonk(monk.id)}>✕ Reject</button>
                       </div>
                     </div>
                   ))}
 
-                  {/* Approved monks */}
+                  {/* Approved */}
                   {monks.filter(m => m.approval_status === 'approved').map(monk => (
                     <div key={monk.id} className="adm-monk-row">
                       <div className="adm-avatar" style={{ background: getAvatarColor(monk.display_name) }}>
@@ -668,14 +854,12 @@ export default function AdminDashboard({ admin, onLogout }) {
                         <div className="adm-monk-meta">
                           <span>@{monk.username_handle || 'no username'}</span>
                           {monk.linkedin_url ? (
-                            <a href={monk.linkedin_url} target="_blank" rel="noreferrer" className="adm-li-link">
-                              🔗 LinkedIn
-                            </a>
+                            <a href={monk.linkedin_url} target="_blank" rel="noreferrer" className="adm-li-link">🔗 LinkedIn</a>
                           ) : (
                             <span>No LinkedIn</span>
                           )}
                           <span>Groups: {Array.isArray(monk.joined_groups) ? monk.joined_groups.length : 0}</span>
-                          <span>Joined {timeAgo(monk.joined_at)}</span>
+                          <span>{monk.points || 0} pts</span>
                         </div>
                       </div>
                       <div className="adm-monk-pts">{monk.points || 0} pts</div>
@@ -692,7 +876,7 @@ export default function AdminDashboard({ admin, onLogout }) {
                     </div>
                   ))}
 
-                  {/* Rejected monks */}
+                  {/* Rejected */}
                   {monks.filter(m => m.approval_status === 'rejected').map(monk => (
                     <div key={monk.id} className="adm-monk-row" style={{ opacity: 0.5 }}>
                       <div className="adm-avatar" style={{ background: '#333' }}>
@@ -707,9 +891,7 @@ export default function AdminDashboard({ admin, onLogout }) {
                           <span>@{monk.username_handle || 'no username'}</span>
                         </div>
                       </div>
-                      <button className="adm-approve-btn" onClick={() => approveMonk(monk.id)}>
-                        ↩ Re-approve
-                      </button>
+                      <button className="adm-approve-btn" onClick={() => approveMonk(monk.id)}>↩ Re-approve</button>
                     </div>
                   ))}
                 </div>
@@ -764,28 +946,64 @@ export default function AdminDashboard({ admin, onLogout }) {
                       onClick={createCampaign}
                       disabled={savingCampaign}
                     >
-                      {campaignSaved ? '✓ Campaign Created!' : savingCampaign ? 'Creating...' : 'Create Campaign →'}
+                      {campaignSaved ? '✓ Created!' : savingCampaign ? 'Creating...' : 'Create Campaign →'}
                     </button>
                   </div>
 
+                  {/* Campaign Cards with AI */}
                   <div className="adm-card">
                     <div className="adm-card-title">All Campaigns</div>
-                    <div className="adm-card-sub">All campaigns in the system</div>
+                    <div className="adm-card-sub">Manage campaigns and generate AI strategies</div>
                     {campaigns.map(c => (
-                      <div key={c.id} className="adm-campaign-row">
-                        <div style={{
-                          width: '36px', height: '36px', background: '#1a1a18',
-                          border: '1px solid #2a2a28', borderRadius: '4px',
-                          display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', fontSize: '16px', flexShrink: 0
-                        }}>
-                          💎
+                      <div key={c.id} className="adm-campaign-card">
+                        <div className="adm-campaign-card-top">
+                          <div className="adm-campaign-icon">💎</div>
+                          <div style={{ flex: 1 }}>
+                            <div className="adm-campaign-name">{c.name}</div>
+                            <div className="adm-campaign-client">
+                              {c.client_name} · {c.website}
+                            </div>
+                          </div>
+                          <div className="adm-campaign-status">{c.status}</div>
                         </div>
-                        <div style={{ flex: 1 }}>
-                          <div className="adm-campaign-name">{c.name}</div>
-                          <div className="adm-campaign-client">{c.client_name} · {c.website}</div>
-                        </div>
-                        <div className={`adm-status-badge ${c.status}`}>{c.status}</div>
+
+                        {c.description && (
+                          <div className="adm-campaign-desc">{c.description}</div>
+                        )}
+
+                        <button
+                          className="adm-ai-btn"
+                          onClick={() => generateCampaignIdeas(c)}
+                          disabled={generatingIdeas[c.id]}
+                        >
+                          {generatingIdeas[c.id] ? (
+                            <>
+                              <div className="adm-ai-spinner" />
+                              Generating Strategy...
+                            </>
+                          ) : campaignIdeas[c.id] ? (
+                            '🔄 Regenerate AI Strategy'
+                          ) : (
+                            '✨ Generate AI Strategy & Tasks'
+                          )}
+                        </button>
+
+                        {campaignIdeas[c.id] && !generatingIdeas[c.id] && (
+                          <div className="adm-ideas-box">
+                            <div className="adm-ideas-header">
+                              <div className="adm-ideas-label">✨ AI Campaign Strategy</div>
+                              <button
+                                className="adm-ideas-copy"
+                                onClick={() => navigator.clipboard.writeText(campaignIdeas[c.id])}
+                              >
+                                📋 Copy All
+                              </button>
+                            </div>
+                            <div className="adm-ideas-content">
+                              {campaignIdeas[c.id]}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                     {campaigns.length === 0 && <div className="adm-empty">No campaigns yet</div>}
@@ -860,9 +1078,7 @@ export default function AdminDashboard({ admin, onLogout }) {
                         <div className="adm-task-pts">+{task.points_reward}pts</div>
                         <div className="adm-task-name">{task.title}</div>
                         <div className="adm-task-campaign">{task.campaign_name}</div>
-                        <button className="adm-delete-btn" onClick={() => deleteTask(task.id)}>
-                          Delete
-                        </button>
+                        <button className="adm-delete-btn" onClick={() => deleteTask(task.id)}>Delete</button>
                       </div>
                     ))}
                     {tasks.length === 0 && <div className="adm-empty">No tasks yet</div>}
@@ -876,17 +1092,32 @@ export default function AdminDashboard({ admin, onLogout }) {
                   <div className="adm-card-title">LinkedIn Activity Monitor</div>
                   <div className="adm-card-sub">All posts shared by Geo Monks</div>
                   {activities.map(a => (
-                    <div key={a.id} className="adm-activity-row">
-                      <div className="adm-avatar" style={{ background: getAvatarColor(a.profiles?.display_name) }}>
+                    <div key={a.id} className="adm-post-card">
+                      <div
+                        className="adm-post-avatar"
+                        style={{ background: getAvatarColor(a.profiles?.display_name) }}
+                      >
                         {getInitials(a.profiles?.display_name)}
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <div className="adm-activity-name">{a.profiles?.display_name || 'Unknown'}</div>
-                        <a href={a.linkedin_post_url} target="_blank" rel="noreferrer" className="adm-activity-url">
-                          {a.linkedin_post_url}
-                        </a>
-                        <div className="adm-activity-time">{timeAgo(a.posted_at)}</div>
+                      <div className="adm-post-info">
+                        <div className="adm-post-name">
+                          {a.profiles?.display_name || 'Unknown Monk'}
+                        </div>
+                        <div className="adm-post-url">
+                          🔗 {truncateUrl(a.linkedin_post_url)}
+                        </div>
+                        <div className="adm-post-date">
+                          {formatDate(a.posted_at)}
+                        </div>
                       </div>
+                      
+                        href={a.linkedin_post_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="adm-post-open"
+                      <a>
+                        Open ↗
+                      </a>
                     </div>
                   ))}
                   {activities.length === 0 && <div className="adm-empty">No LinkedIn activity yet</div>}
@@ -905,7 +1136,7 @@ export default function AdminDashboard({ admin, onLogout }) {
                       <div key={n.id} className="adm-notif-row">
                         <div className="adm-notif-dot" />
                         <div className="adm-notif-msg">{n.message}</div>
-                        <div className="adm-notif-time">{timeAgo(n.created_at)}</div>
+                        <div className="adm-notif-time">{formatDate(n.created_at)}</div>
                       </div>
                     ))
                   )}

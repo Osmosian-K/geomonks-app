@@ -193,21 +193,21 @@ export default function Auth() {
         }
 
         .auth-left-body {
-          font-size: 14px; color: #555;
-          line-height: 1.75; max-width: 320px;
+          font-size: 16px; color: #fff;
+          line-height: 1.3; max-width: 320px;
           margin-bottom: 48px;
         }
 
         .auth-metrics {
           display: flex; gap: 0;
-          border: 1px solid #1e1e1a;
+          border: 1px solid #b7b7af;
           border-radius: 4px; overflow: hidden;
           width: fit-content;
         }
 
         .auth-metric {
           padding: 16px 28px;
-          border-right: 1px solid #1e1e1a;
+          border-right: 1px solid #b7b7af;
         }
 
         .auth-metric:last-child { border-right: none; }
@@ -219,7 +219,7 @@ export default function Auth() {
         }
 
         .auth-metric-key {
-          font-size: 10px; color: #444;
+          font-size: 10px; color: #b7b7af;
           font-weight: 500; text-transform: uppercase;
           letter-spacing: 0.8px; margin-top: 3px;
         }
@@ -232,7 +232,7 @@ export default function Auth() {
         .auth-left-tag {
           font-family: 'Space Mono', monospace;
           font-size: 10px; color: #2a2a28;
-          letter-spacing: 1px; text-transform: uppercase;
+          letter-spacing: 1.2px; text-transform: uppercase;
         }
 
         .auth-left-sep { width: 1px; height: 12px; background: #2a2a28; }
@@ -451,7 +451,7 @@ export default function Auth() {
           <div className="auth-left-accent" />
 
           <div className="auth-logo">
-            <div className="auth-logo-mark">⛏</div>
+            <img src="/geomonks.svg" style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
             <div className="auth-logo-name">GEO<span>MONKS</span></div>
           </div>
 

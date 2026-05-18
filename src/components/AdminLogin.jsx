@@ -110,7 +110,7 @@ export default function AdminLogin({ onSuccess }) {
 
         .al-sub {
           font-size: 14px;
-          color: #444;
+          color: #d4cccc;
           margin-bottom: 40px;
         }
 
@@ -121,7 +121,7 @@ export default function AdminLogin({ onSuccess }) {
         .al-label {
           font-family: 'Space Mono', monospace;
           font-size: 10px;
-          color: #555;
+          color: #d4ccc;
           letter-spacing: 1.5px;
           text-transform: uppercase;
           display: block;

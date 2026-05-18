@@ -2,21 +2,15 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../supabaseClient'
 
 const GROUPS = [
-  { name: 'Mining Australia', url: 'https://www.linkedin.com/groups/103036/', members: '18,000+', category: 'Australia' },
-  { name: 'Mining & Metals Professionals', url: 'https://www.linkedin.com/groups/55660/', members: '120,000+', category: 'Global' },
-  { name: 'Mineral Processing Engineers', url: 'https://www.linkedin.com/groups/3770337/', members: '45,000+', category: 'Technical' },
-  { name: 'Geology & Earth Sciences', url: 'https://www.linkedin.com/groups/91541/', members: '80,000+', category: 'Science' },
-  { name: 'Mining Industry Network', url: 'https://www.linkedin.com/groups/1780346/', members: '60,000+', category: 'Global' },
-  { name: 'Gemstone & Mineral Collectors', url: 'https://www.linkedin.com/groups/4087556/', members: '22,000+', category: 'Gems' },
-  { name: 'Mining Engineering Professionals', url: 'https://www.linkedin.com/groups/2071560/', members: '35,000+', category: 'Technical' },
-  { name: 'African Mining Network', url: 'https://www.linkedin.com/groups/4366108/', members: '15,000+', category: 'Africa' },
-  { name: 'Coal Mining Professionals', url: 'https://www.linkedin.com/groups/2150106/', members: '28,000+', category: 'Coal' },
-  { name: 'Precious Metals & Mining', url: 'https://www.linkedin.com/groups/3245532/', members: '19,000+', category: 'Metals' },
-  { name: 'Mineral Exploration Network', url: 'https://www.linkedin.com/groups/4021626/', members: '31,000+', category: 'Exploration' },
-  { name: 'Mining Safety Professionals', url: 'https://www.linkedin.com/groups/3892090/', members: '42,000+', category: 'Safety' },
-  { name: 'Latin America Mining', url: 'https://www.linkedin.com/groups/4198648/', members: '17,000+', category: 'Latin America' },
-  { name: 'Geoscience & Remote Sensing', url: 'https://www.linkedin.com/groups/1834781/', members: '53,000+', category: 'Science' },
-  { name: 'Gold Mining Professionals', url: 'https://www.linkedin.com/groups/3155636/', members: '24,000+', category: 'Metals' },
+  { name: 'Mineral Processing Solutions', url: 'https://www.linkedin.com/company/ops-mineral-processing-solutions/', members: '5000+', category: 'Mineral processing' },
+  { name: 'Mining Australia', url: 'https://www.linkedin.com/groups/103036/', members: '120,000+', category: 'Mining' },
+  { name: 'Minerals Engineers', url: 'https://www.linkedin.com/groups/1945393/', members: '45,000+', category: 'Technical' },
+  { name: 'Metals & Mining', url: 'https://www.linkedin.com/groups/94416/', members: '80,000+', category: 'Mining' },
+  { name: 'Mining Group', url: 'https://www.linkedin.com/groups/96737/', members: '60,000+', category: 'Global' },
+  { name: 'Mining News and Networking', url: 'https://www.linkedin.com/groups/4862591/', members: '22,000+', category: 'Mining' },
+  { name: 'Mining and Construction Equipment', url: 'https://www.linkedin.com/groups/1691317/', members: '35,000+', category: 'Mining' },
+  { name: 'Mining Africa', url: 'https://www.linkedin.com/groups/120446/', members: '28,000+', category: 'Coal' },
+  { name: 'Coal Mining', url: 'https://www.linkedin.com/groups/35851/', members: '19,000+', category: 'Metals' },
 ]
 
 const CATEGORIES = ['All', 'Global', 'Technical', 'Science', 'Australia', 'Africa', 'Metals', 'Gems', 'Exploration', 'Safety', 'Coal', 'Latin America']

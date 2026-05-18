@@ -285,7 +285,7 @@ export default function Dashboard({ session, profile }) {
         {/* Nav */}
         <nav className="dash-nav">
           <div className="dash-nav-logo">
-            <div className="dash-nav-logo-icon">⛏</div>
+            <img src="/geomonks.svg" style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
             <div className="dash-nav-logo-text">Geo<span>Monks</span></div>
           </div>
           <div className="dash-nav-right">
